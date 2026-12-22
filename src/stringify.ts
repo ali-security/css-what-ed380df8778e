@@ -24,6 +24,21 @@ const charsToEscapeInName = new Set(
         "]",
         " ",
         ".",
+        "%",
+        "'",
+        "#",
+        ">",
+        "<",
+        "/",
+        ",",
+        ";",
+        "=",
+        "&",
+        "?",
+        "@",
+        "`",
+        "{",
+        "}",
     ].map((c) => c.charCodeAt(0))
 );
 
@@ -169,7 +184,14 @@ function escapeName(str: string, charsToEscape: Set<number>): string {
     let ret = "";
 
     for (let i = 0; i < str.length; i++) {
-        if (charsToEscape.has(str.charCodeAt(i))) {
+        const code = str.charCodeAt(i);
+
+        if (code <= 0x1f || code === 0x7f) {
+            ret += `${str.slice(lastIdx, i)}\\${
+                code === 0x00 ? "fffd" : code.toString(16)
+            } `;
+            lastIdx = i + 1;
+        } else if (charsToEscape.has(code)) {
             ret += `${str.slice(lastIdx, i)}\\${str.charAt(i)}`;
             lastIdx = i + 1;
         }
