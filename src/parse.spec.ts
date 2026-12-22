@@ -1,5 +1,6 @@
 import { readFileSync } from "fs";
 import { parse } from ".";
+import { SelectorType } from "./types";
 import { tests } from "./__fixtures__/tests";
 
 const broken = [
@@ -74,5 +75,33 @@ describe("Parse", () => {
         ]);
 
         expect(() => parse("/*/")).toThrowError("Comment was not terminated");
+    });
+
+    it("should parse deeply nested pseudo-selectors", () => {
+        const depth = 100_000;
+        let [[token]] = parse(`${":is(".repeat(depth)}a${")".repeat(depth)}`);
+        let levels = 0;
+
+        while (
+            token.type === SelectorType.Pseudo &&
+            Array.isArray(token.data)
+        ) {
+            [[token]] = token.data;
+            levels++;
+        }
+
+        expect(levels).toBe(depth);
+        expect(token).toStrictEqual({
+            type: "tag",
+            name: "a",
+            namespace: null,
+        });
+    });
+
+    it("should report unclosed deeply nested pseudo-selectors", () => {
+        const selector = `:not(${":has(".repeat(100_000)}a`;
+        expect(() => parse(selector)).toThrow(
+            `Missing closing parenthesis in :has (${selector})`
+        );
     });
 });
