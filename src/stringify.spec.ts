@@ -1,5 +1,5 @@
 import { readFileSync } from "fs";
-import { parse, stringify, SelectorType } from ".";
+import { parse, stringify, Selector, SelectorType } from ".";
 import { tests } from "./__fixtures__/tests";
 
 describe("Stringify & re-parse", () => {
@@ -18,6 +18,25 @@ describe("Stringify & re-parse", () => {
         for (const s of Object.keys(out)) {
             expect(parse(stringify(out[s]))).toStrictEqual(out[s]);
         }
+    });
+});
+
+describe("Stringify", () => {
+    it("should stringify deeply nested pseudo-selectors", () => {
+        const depth = 100_000;
+        let selector: Selector[][] = [
+            [{ type: SelectorType.Tag, name: "a", namespace: null }],
+        ];
+
+        for (let level = 0; level < depth; level++) {
+            selector = [
+                [{ type: SelectorType.Pseudo, name: "is", data: selector }],
+            ];
+        }
+
+        expect(stringify(selector)).toBe(
+            `${":is(".repeat(depth)}a${")".repeat(depth)}`
+        );
     });
 });
 
